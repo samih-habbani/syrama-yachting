@@ -10,6 +10,7 @@ import type { Provider } from './ProviderForm'
 
 interface ProviderRow extends Provider {
   id: number
+  createdAt?: string | null
 }
 
 interface ProviderListProps {
@@ -21,7 +22,7 @@ interface ProviderListProps {
   onPageChange: (page: number) => void
 }
 
-const GRID = '1.8fr 1fr 1fr 1.5fr 1.4fr 0.8fr 44px'
+const GRID = '1.8fr 1fr 1fr 1.5fr 1.4fr 0.8fr 0.8fr 44px'
 
 // The imported dataset used dash-only strings ('-', '--', ...) as a "no
 // value" placeholder, inconsistently — treat any of them as empty.
@@ -60,6 +61,7 @@ export default function ProviderListWithPagination({
         <div>Contact</div>
         <div>Services</div>
         <div>Status</div>
+        <div>Added</div>
         <div />
       </div>
 
@@ -163,6 +165,10 @@ export default function ProviderListWithPagination({
               <Badge tone={provider.isActive === false ? 'red' : 'green'} dot>
                 {provider.isActive === false ? 'Inactive' : 'Active'}
               </Badge>
+            </div>
+
+            <div style={{ fontFamily: 'var(--font-lora)', fontSize: 12, color: provider.createdAt ? '#d8d8cc' : '#5a5a52' }}>
+              {provider.createdAt ? new Date(provider.createdAt).toLocaleDateString('en-GB') : '—'}
             </div>
 
             <ActionsMenu

@@ -326,6 +326,7 @@ model Provider {
   firstName    String?   @map("first_name")
   region       String?
   updatedAt    DateTime? @map("updated_at")
+  createdAt    DateTime? @default(now()) @map("created_at")
   manager      String?
   address      String?
   postalCode   String?   @map("postal_code")
