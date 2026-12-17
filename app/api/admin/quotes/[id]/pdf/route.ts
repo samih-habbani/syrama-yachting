@@ -1,11 +1,10 @@
 import { prisma } from '@/lib/prisma'
-import { cookies } from 'next/headers'
 import { quoteToPdfData } from '@/lib/quote'
 import { generateQuotePdf } from '@/lib/quote-pdf'
+import { getSessionUserId } from '@/lib/session'
 
 async function checkAuth() {
-  const cookieStore = await cookies()
-  if (!cookieStore.get('userId')?.value) throw new Error('Unauthorized')
+  if (!(await getSessionUserId())) throw new Error('Unauthorized')
 }
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {

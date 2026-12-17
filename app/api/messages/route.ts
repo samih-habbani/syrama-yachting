@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/prisma'
 import { sendEmail } from '@/lib/email'
+import { getSessionUserId } from '@/lib/session'
 
 export async function POST(request: Request) {
   try {
@@ -86,6 +87,7 @@ export async function POST(request: Request) {
 
 export async function GET(request: Request) {
   try {
+    if (!(await getSessionUserId())) return Response.json({ error: 'Unauthorized' }, { status: 401 })
     const { searchParams } = new URL(request.url)
     const page = parseInt(searchParams.get('page') || '1')
     const limit = parseInt(searchParams.get('limit') || '10')
@@ -137,6 +139,7 @@ export async function GET(request: Request) {
 
 export async function PUT(request: Request) {
   try {
+    if (!(await getSessionUserId())) return Response.json({ error: 'Unauthorized' }, { status: 401 })
     const data = await request.json()
     const { id, status } = data
 
@@ -164,6 +167,7 @@ export async function PUT(request: Request) {
 
 export async function DELETE(request: Request) {
   try {
+    if (!(await getSessionUserId())) return Response.json({ error: 'Unauthorized' }, { status: 401 })
     const data = await request.json()
     const { id } = data
 

@@ -1,5 +1,6 @@
 import { verifyUser } from '@/lib/auth'
 import { cookies } from 'next/headers'
+import { SESSION_COOKIE, SESSION_MAX_AGE, createSessionToken } from '@/lib/session'
 
 export async function POST(request: Request) {
   try {
@@ -21,11 +22,11 @@ export async function POST(request: Request) {
     }
 
     const cookieStore = await cookies()
-    cookieStore.set('userId', String(user.id), {
+    cookieStore.set(SESSION_COOKIE, createSessionToken(user.id), {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
-      maxAge: 60 * 60 * 24 * 7
+      maxAge: SESSION_MAX_AGE
     })
 
     return Response.json({ success: true, user: { id: user.id, email: user.email, name: user.name } })

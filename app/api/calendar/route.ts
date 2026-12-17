@@ -1,7 +1,9 @@
 import { prisma } from '@/lib/prisma'
+import { getSessionUserId } from '@/lib/session'
 
 export async function GET(request: Request) {
   try {
+    if (!(await getSessionUserId())) return Response.json({ error: 'Unauthorized' }, { status: 401 })
     const { searchParams } = new URL(request.url)
     const region = searchParams.get('region')
     const startDate = searchParams.get('startDate')

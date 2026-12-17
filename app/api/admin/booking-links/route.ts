@@ -1,11 +1,10 @@
 import { prisma } from '@/lib/prisma'
-import { cookies } from 'next/headers'
 import { randomBytes } from 'crypto'
 import { findConflictingReservations, combineDateTime } from '@/lib/booking-availability'
+import { getSessionUserId } from '@/lib/session'
 
 async function checkAuth() {
-  const cookieStore = await cookies()
-  const userId = cookieStore.get('userId')?.value
+  const userId = await getSessionUserId()
   if (!userId) {
     throw new Error('Unauthorized')
   }

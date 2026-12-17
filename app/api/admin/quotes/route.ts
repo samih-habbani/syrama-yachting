@@ -1,11 +1,10 @@
 import { prisma } from '@/lib/prisma'
-import { cookies } from 'next/headers'
 import { createQuote } from '@/lib/quote'
 import { parseLineItems, itemsSubtotal } from '@/lib/line-items'
+import { getSessionUserId } from '@/lib/session'
 
 async function checkAuth() {
-  const cookieStore = await cookies()
-  if (!cookieStore.get('userId')?.value) throw new Error('Unauthorized')
+  if (!(await getSessionUserId())) throw new Error('Unauthorized')
 }
 
 // GET ?reservationId=… — the quotes of one reservation (newest first), so

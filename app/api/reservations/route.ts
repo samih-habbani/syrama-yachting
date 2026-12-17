@@ -1,18 +1,16 @@
 import { prisma } from '@/lib/prisma'
-import { cookies } from 'next/headers'
 import { sendEmail } from '@/lib/email'
+import { getSessionUserId } from '@/lib/session'
 
 async function checkAuth() {
-  const cookieStore = await cookies()
-  const userId = cookieStore.get('userId')?.value
+  const userId = await getSessionUserId()
   if (!userId) {
     throw new Error('Unauthorized')
   }
 }
 
 async function isAdmin() {
-  const cookieStore = await cookies()
-  return !!cookieStore.get('userId')?.value
+  return !!(await getSessionUserId())
 }
 
 // POST create reservation
@@ -68,8 +66,10 @@ export async function POST(request: Request) {
       )
     }
 
-    // Check if creating new client or using existing
-    const isNewClient = clientId === undefined
+    // Check if creating new client or using existing. Only an admin may point
+    // at an existing client by id: visitors are always matched by email.
+    const admin = await isAdmin()
+    const isNewClient = !admin || clientId === undefined
     if (isNewClient && (!fullName || !email || !phone)) {
       return Response.json(
         { error: 'Client name, email and phone are required' },
@@ -191,7 +191,8 @@ export async function POST(request: Request) {
         console.error('[API] Email sending failed for reservation ID:', reservation.id, err)
       })
 
-    return Response.json(reservation, { status: 201 })
+    // Never echo the stored client record back to an anonymous visitor.
+    return Response.json(admin ? reservation : { success: true }, { status: 201 })
   } catch (error) {
     console.error('Create reservation error:', error)
     return Response.json(
@@ -204,6 +205,7 @@ export async function POST(request: Request) {
 // GET reservations (for admin)
 export async function GET(request: Request) {
   try {
+    if (!(await getSessionUserId())) return Response.json({ error: 'Unauthorized' }, { status: 401 })
     const { searchParams } = new URL(request.url)
     const page = parseInt(searchParams.get('page') || '1')
     const limit = parseInt(searchParams.get('limit') || '10')

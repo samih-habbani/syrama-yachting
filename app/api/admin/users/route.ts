@@ -1,10 +1,9 @@
 import { prisma } from '@/lib/prisma'
-import { cookies } from 'next/headers'
 import { hashPassword } from '@/lib/auth'
+import { getSessionUserId } from '@/lib/session'
 
 async function checkAuth() {
-  const cookieStore = await cookies()
-  const userId = cookieStore.get('userId')?.value
+  const userId = await getSessionUserId()
   if (!userId) {
     throw new Error('Unauthorized')
   }
@@ -98,8 +97,7 @@ export async function PUT(request: Request) {
       )
     }
 
-    const cookieStore = await cookies()
-    const currentUserId = parseInt(cookieStore.get('userId')?.value || '0')
+    const currentUserId = parseInt((await getSessionUserId()) || '0')
 
     // Check if email is being changed to an existing email
     if (email) {
@@ -159,8 +157,7 @@ export async function DELETE(request: Request) {
     }
 
     // Prevent deleting yourself
-    const cookieStore = await cookies()
-    const currentUserId = cookieStore.get('userId')?.value
+    const currentUserId = await getSessionUserId()
     if (currentUserId === id) {
       return Response.json(
         { error: 'Cannot delete your own account' },

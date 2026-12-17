@@ -1,17 +1,16 @@
-import { cookies } from 'next/headers'
+import { getSessionUserId } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
 
 export async function GET() {
   try {
-    const cookieStore = await cookies()
-    const userId = cookieStore.get('userId')?.value
+    const userId = await getSessionUserId()
 
     if (!userId) {
       return Response.json({ isAuthenticated: false })
     }
 
-    // The cookie alone proves the session — a DB hiccup while fetching the
-    // profile (name/email) must not log the user out, so it fails soft here.
+    // The session is already verified — a hiccup while fetching the profile
+    // (name/email) must not log the user out, so it fails soft here.
     let user = null
     try {
       user = await prisma.user.findUnique({
