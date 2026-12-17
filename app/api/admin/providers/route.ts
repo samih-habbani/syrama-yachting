@@ -13,7 +13,7 @@ async function checkAuth() {
 // GET providers — paginated, with search + per-field + services filters
 export async function GET(request: Request) {
   try {
-    await checkAuth()
+    if (!(await getSessionUserId())) return Response.json({ error: 'Unauthorized' }, { status: 401 })
     const { searchParams } = new URL(request.url)
     const page = parseInt(searchParams.get('page') || '1')
     const limit = parseInt(searchParams.get('limit') || '20')

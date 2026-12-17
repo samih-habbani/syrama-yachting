@@ -1,6 +1,6 @@
 'use client'
 
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import Sidebar from '@/components/admin/ui/Sidebar'
 
@@ -15,6 +15,7 @@ export default function DashboardLayout({
   children: React.ReactNode
 }) {
   const router = useRouter()
+  const pathname = usePathname()
   const [isLoading, setIsLoading] = useState(true)
   const [user, setUser] = useState<SessionUser | null>(null)
 
@@ -34,10 +35,15 @@ export default function DashboardLayout({
     }
   }
 
+  // Re-checked on every page change and when the tab comes back into focus,
+  // so a session that ended meanwhile sends the admin to the login page
+  // instead of leaving a tab whose requests are all refused.
   useEffect(() => {
     checkAuth()
+    window.addEventListener('focus', checkAuth)
+    return () => window.removeEventListener('focus', checkAuth)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [pathname])
 
   const handleLogout = async () => {
     await fetch('/api/auth/logout', { method: 'POST' })

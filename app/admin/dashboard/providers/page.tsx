@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Plus, ArrowLeft, Building2, UserCheck, UserX, Download } from 'lucide-react'
 import ProviderListWithPagination from '@/components/admin/ProviderListWithPagination'
 import ProviderForm, { type Provider } from '@/components/admin/ProviderForm'
@@ -29,6 +29,10 @@ export default function ProvidersPage() {
   const [totalPages, setTotalPages] = useState(1)
   const [filters, setFilters] = useState<ProviderFilterState>(EMPTY_PROVIDER_FILTERS)
   const [stats, setStats] = useState<Stats | null>(null)
+  const [loadError, setLoadError] = useState('')
+  // Only the latest request may fill the list: an earlier, slower one would
+  // otherwise overwrite it with results for filters no longer selected.
+  const latestRequest = useRef(0)
 
   const fetchStats = async () => {
     try {
@@ -43,8 +47,10 @@ export default function ProvidersPage() {
   }
 
   const fetchProviders = async (page: number, applied: ProviderFilterState) => {
+    const requestId = ++latestRequest.current
     try {
       setIsLoading(true)
+      setLoadError('')
       const params = new URLSearchParams()
       params.append('page', String(page))
       params.append('limit', '20')
@@ -57,16 +63,26 @@ export default function ProvidersPage() {
       applied.services.forEach((v) => params.append('services', v))
 
       const response = await fetch(`/api/admin/providers?${params.toString()}`)
-      if (response.ok) {
-        const data = await response.json()
-        setProviders(data.providers)
-        setTotalPages(data.totalPages)
-        setCurrentPage(page)
+      if (requestId !== latestRequest.current) return
+      if (response.status === 401) {
+        window.location.href = '/admin/login'
+        return
       }
+      if (!response.ok) throw new Error(`HTTP ${response.status}`)
+      const data = await response.json()
+      if (requestId !== latestRequest.current) return
+      setProviders(data.providers)
+      setTotalPages(data.totalPages)
+      setCurrentPage(page)
     } catch (error) {
       console.error('Fetch providers error:', error)
+      if (requestId !== latestRequest.current) return
+      // Never leave the previous list on screen as if it matched the filters.
+      setProviders([])
+      setTotalPages(1)
+      setLoadError('The providers could not be loaded. Please reload the page.')
     } finally {
-      setIsLoading(false)
+      if (requestId === latestRequest.current) setIsLoading(false)
     }
   }
 
@@ -171,6 +187,10 @@ export default function ProvidersPage() {
       {isLoading ? (
         <Card style={{ textAlign: 'center', padding: '60px 20px' }}>
           <div style={{ fontFamily: 'var(--font-lora)', fontSize: 13, color: '#8f8f7f' }}>Loading providers…</div>
+        </Card>
+      ) : loadError ? (
+        <Card style={{ textAlign: 'center', padding: '60px 20px' }}>
+          <div role="alert" style={{ fontFamily: 'var(--font-lora)', fontSize: 13, color: '#e08080' }}>{loadError}</div>
         </Card>
       ) : (
         <ProviderListWithPagination
